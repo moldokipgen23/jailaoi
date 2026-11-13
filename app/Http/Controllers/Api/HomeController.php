@@ -575,59 +575,60 @@ class HomeController extends Controller
     public function get_radio_by_category(Request $request)
     {
         try {
-
-            $validation = Validator::make(
-                $request->all(),
-                [
-                    'category_id' => 'required',
-                ],
-            );
+            $validation = Validator::make($request->all(), ['category_id' => 'required']);
             if ($validation->fails()) {
                 return $this->common->API_Response(400, $validation->errors()->first());
             }
-
-            $category_id = $request->category_id;
-            $user_id = isset($request->user_id) ? $request->user_id : 0;
-            $language_id = isset($request->language_id) ? $request->language_id : "";
-
-            $page_size = 0;
-            $current_page = 0;
-            $more_page = false;
-
-            if ($language_id) {
-                $lang_id = explode(",", $language_id);
-                $data = Song::where('category_id', $category_id)->whereIn('language_id', $lang_id)->where('status', 1)->orderBy('id', "DESC");
-            } else {
-                $data = Song::where('category_id', $category_id)->where('status', 1)->orderBy('id', 'DESC');
+            $user_id = $request->user_id ?? 0;
+            $songs = Song::where('category_id', $request->category_id)->where('status', 1);
+            $music = Music::where('category_id', $request->category_id)->where('status', 1);
+            if ($request->language_id) {
+                $languages = explode(',', $request->language_id);
+                $songs->whereIn('language_id', $languages);
+                $music->whereIn('language_id', $languages);
             }
-
-            $total_rows = $data->count();
-            $total_page = $this->page_limit;
-            $page_size = ceil($total_rows / $total_page);
-            $current_page = $request->page_no ?? 1;
-            $offset = $current_page * $total_page - $total_page;
-
-            $more_page = $this->common->more_page($current_page, $page_size);
-            $pagination = $this->common->pagination_array($total_rows, $page_size, $current_page, $more_page);
-
-            $data->take($total_page)->offset($offset);
-            $data = $data->get();
-
-            if (count($data) > 0) {
-
-                $this->common->imageNameToUrl($data, 'image', $this->folder_song_img);
-                $this->common->songNameToUrl($data, 'song_url', $this->folder_song);
-                $this->common->getAllIdByName($data);
-                foreach ($data as $key => $value) {
-                    $value['is_favorite'] = $this->common->isFavorite(1, $value->id, $user_id);
-                    $value['is_buy'] = $this->common->is_any_package_buy($user_id);
-                    $this->common->get_all_count_for_content(1, $value);
+            $total_rows = $songs->count() + $music->count();
+            $current_page = max(1, (int) ($request->page_no ?? 1));
+            $page_size = ceil($total_rows / $this->page_limit);
+            $pagination = $this->common->pagination_array($total_rows, $page_size, $current_page,
+                $this->common->more_page($current_page, $page_size));
+            // Page identifiers first, so the two catalogues share one stable pagination.
+            $identifiers = (clone $songs)->select('id', DB::raw('1 as content_type'))->toBase()
+                ->unionAll((clone $music)->select('id', DB::raw('3 as content_type'))->toBase());
+            $page = DB::query()->fromSub($identifiers, 'category_tracks')
+                ->orderByDesc('id')->orderBy('content_type')
+                ->offset(($current_page - 1) * $this->page_limit)->limit($this->page_limit)->get();
+            $song_rows = (clone $songs)->whereIn('id', $page->where('content_type', 1)->pluck('id'))->get()->keyBy('id');
+            $music_rows = (clone $music)->whereIn('id', $page->where('content_type', 3)->pluck('id'))->get()->keyBy('id');
+            $data = collect();
+            foreach ($page as $row) {
+                $type = (int) $row->content_type;
+                $item = $type === 3 ? $music_rows->get($row->id) : $song_rows->get($row->id);
+                if (!$item) {
+                    continue;
                 }
-
-                return $this->common->API_Response(200, __('api_msg.get_record_successfully'), $data, $pagination);
-            } else {
+                if ($type === 3) {
+                    $item['name'] = $item['title'];
+                    $item['image'] = $this->common->Get_Image($this->folder_music_img, $item['portrait_img']);
+                    $item['song_url'] = $item['upload_type'] == 1
+                        ? $this->common->Get_Song($this->folder_music, $item['music']) : $item['music'];
+                    $item['music'] = $item['song_url'];
+                    $item['portrait_img'] = $item['image'];
+                } else {
+                    $item['image'] = $this->common->Get_Image($this->folder_song_img, $item['image']);
+                    $item['song_url'] = $this->common->Get_Song($this->folder_song, $item['song_url']);
+                }
+                $item['content_type'] = $type;
+                $item['is_favorite'] = $this->common->isFavorite($type, $item->id, $user_id);
+                $item['is_buy'] = $this->common->is_any_package_buy($user_id);
+                $this->common->get_all_count_for_content($type, $item);
+                $data->push($item);
+            }
+            $this->common->getAllIdByName($data);
+            if ($data->isEmpty()) {
                 return $this->common->API_Response(400, __('api_msg.data_not_found'));
             }
+            return $this->common->API_Response(200, __('api_msg.get_record_successfully'), $data, $pagination);
         } catch (Exception $e) {
             return response()->json(['status' => 400, 'errors' => $e->getMessage()]);
         }
