@@ -266,14 +266,17 @@ class HomeController extends Controller
 
                 $this->common->imageNameToUrl($data, 'image', $this->folder_category);
 
-                // Attach song count per category
+                // Library music and legacy radio tracks live in separate tables.
                 $categorySongCounts = Song::where('status', 1)
                     ->selectRaw('category_id, COUNT(*) as song_count')
-                    ->groupBy('category_id')
-                    ->pluck('song_count', 'category_id');
+                    ->groupBy('category_id')->pluck('song_count', 'category_id');
+                $categoryMusicCounts = Music::where('status', 1)
+                    ->selectRaw('category_id, COUNT(*) as song_count')
+                    ->groupBy('category_id')->pluck('song_count', 'category_id');
 
                 foreach ($data as $item) {
-                    $item['song_count'] = $categorySongCounts[$item['id']] ?? 0;
+                    $item['song_count'] = (int) ($categorySongCounts[$item['id']] ?? 0)
+                        + (int) ($categoryMusicCounts[$item['id']] ?? 0);
                 }
 
                 return $this->common->API_Response(200, __('api_msg.get_record_successfully'), $data, $pagination);
