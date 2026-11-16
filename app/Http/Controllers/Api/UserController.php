@@ -329,6 +329,33 @@ class UserController extends Controller
     {
         try {
 
+            // Checkout contacts are not verified sign-in identifiers. Never write them to the account.
+            if ($request->boolean('payment_contact_only')) {
+                if (!$request->user()) {
+                    return response()->json(['status'=>401,'message'=>'Please sign in to continue.'],401);
+                }
+                // Cashfree needs a contact, not a change to the login identity.
+                $mobile = preg_replace('/[\s().-]+/', '', (string) $request->mobile_number);
+                if (preg_match('/^(?:\+91|0091|91)([6-9][0-9]{9})$/', $mobile, $matches)) {
+                    $mobile = $matches[1];
+                }
+                $request->merge([
+                    'full_name' => $request->filled('full_name') ? $request->full_name : $request->user()->full_name,
+                    'email' => $request->filled('email') ? $request->email : $request->user()->email,
+                    'mobile_number' => $mobile,
+                ]);
+                $contact = Validator::make($request->all(), [
+                    'full_name'=>'required|string|max:150',
+                    'email'=>'required|email|max:254',
+                    'mobile_number'=>['required','regex:/^[6-9][0-9]{9}$/'],
+                ], ['mobile_number.regex' => 'Enter a valid 10-digit Indian mobile number.']);
+                if ($contact->fails()) {
+                    return response()->json(['status'=>422,'message'=>$contact->errors()->first()],422);
+                }
+                return response()->json(['status'=>200,'message'=>'Payment contact saved for checkout.','result'=>[]]);
+            }
+
+
             $validation = Validator::make(
                 $request->all(),
                 [
