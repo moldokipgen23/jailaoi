@@ -18,6 +18,9 @@ use App\Http\Controllers\Api\ArtistController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\CashfreeController;
 
+Route::post('account/delete', [\App\Http\Controllers\Api\AccountController::class, 'destroy'])
+    ->middleware(['apipurchasecode', 'api.identity', 'throttle:3,1']);
+
 Route::group(['middleware' => 'apipurchasecode'], function () {
 
     // -------------------- UserController --------------------
