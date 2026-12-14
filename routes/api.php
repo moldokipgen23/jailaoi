@@ -103,3 +103,10 @@ Route::group(['middleware' => 'apipurchasecode'], function () {
     Route::post('support/tickets', [SupportController::class, 'tickets']);
     Route::post('support/thread', [SupportController::class, 'thread']);
 });
+
+// Direct artist uploads only; third-party imports are blocked globally.
+Route::middleware(['apipurchasecode', 'api.identity'])->group(function () {
+    Route::post('artist_upload_options', [\App\Http\Controllers\Api\ArtistUploadController::class, 'options'])->middleware('throttle:30,1');
+    Route::post('artist_upload_audio', [\App\Http\Controllers\Api\ArtistUploadController::class, 'audio'])->middleware('throttle:3,1');
+    Route::post('artist_upload_publish', [\App\Http\Controllers\Api\ArtistUploadController::class, 'publish'])->middleware('throttle:5,1');
+});
