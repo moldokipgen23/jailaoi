@@ -271,6 +271,8 @@
                         </div>
                     </div>
 
+                    @include('user.music.rights')
+
                     {{-- ── Save bar ────────────────────────────────── --}}
                     <div class="je-savebar" id="je-savebar">
                         <a href="{{ route('user.music.index') }}" class="je-bcancel">Cancel</a>
@@ -419,6 +421,7 @@
         }
 
         function save_music(){
+            if (!jlCheckContentRights()) return;
             var title = $('[name="title"]').val().trim();
             if(!title){ toastr.warning('Title is required'); $('[name="title"]').focus(); return; }
             if(!$('[name="category_id"]').val()){ toastr.warning('Please select a category'); return; }

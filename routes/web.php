@@ -28,3 +28,7 @@ Route::group(['middleware' => 'installation'], function () {
         return redirect()->back();
     })->name('change.language');
 });
+
+// Public artist permission terms and private copyright complaint intake.
+Route::get('/content-rights', [\App\Http\Controllers\ContentRightsController::class, 'policy'])->name('content.rights');
+Route::post('/content-rights/complaints', [\App\Http\Controllers\ContentRightsController::class, 'complain'])->middleware('throttle:5,60')->name('content.rights.complain');

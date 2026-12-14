@@ -120,6 +120,7 @@ class MusicController extends Controller
                 'content_duration' => 'required|after_or_equal:00:00:01',
                 'is_comment' => 'required',
                 'is_download' => 'required',
+                ...\App\Services\ContentRights::rules(),
                 'is_like' => 'required',
             ];
             if ($request['content_upload_type'] == 'server_video') {
@@ -134,6 +135,7 @@ class MusicController extends Controller
             }
 
             $requestData = $request->all();
+            unset($requestData['rights_name'], $requestData['rights_accepted'], $requestData['rights_version'], $requestData['download_rights_accepted']);
             $storage_type = Storage_Type();
             $requestData['portrait_img_storage_type'] = $storage_type;
             $requestData['landscape_img_storage_type'] = $storage_type;
@@ -181,7 +183,11 @@ class MusicController extends Controller
             $requestData['total_watch_time'] = 0;
             $requestData['status'] = 1;
 
-            $data = Content::updateOrCreate(['id' => $requestData['id']], $requestData);
+            $data = \Illuminate\Support\Facades\DB::transaction(function () use ($requestData, $request, $user) {
+                $content = Content::updateOrCreate(['id' => $requestData['id']], $requestData);
+                \App\Services\ContentRights::record($request, (int) $user['id'], $content);
+                return $content;
+            });
             if (isset($data->id)) {
                 // JAILAOI: Mirror to tbl_music so the Flutter app can play it immediately
                 $this->mirrorToMusic($data, $requestData);
@@ -231,6 +237,7 @@ class MusicController extends Controller
                 'is_comment' => 'required',
                 'is_like' => 'required',
                 'is_download' => 'required',
+                ...\App\Services\ContentRights::rules(),
             ];
             if ($request['content_upload_type'] != 'server_video') {
                 $rules['url'] = 'required';
@@ -242,6 +249,7 @@ class MusicController extends Controller
             }
 
             $requestData = $request->all();
+            unset($requestData['rights_name'], $requestData['rights_accepted'], $requestData['rights_version'], $requestData['download_rights_accepted']);
             $storage_type = Storage_Type();
 
             $requestData['channel_id'] = $user['channel_id'];
@@ -307,7 +315,11 @@ class MusicController extends Controller
             unset($requestData['music'], $requestData['url'], $requestData['old_content_upload_type'], $requestData['old_hashtag_id'], $requestData['old_content'], $requestData['old_portrait_img'], $requestData['old_landscape_img'], $requestData['old_portrait_img_storage_type'], $requestData['old_landscape_img_storage_type'], $requestData['old_content_storage_type']);
             $requestData['content_duration'] = $this->common->time_to_milliseconds($requestData['content_duration']);
 
-            $data = Content::updateOrCreate(['id' => $requestData['id']], $requestData);
+            $data = \Illuminate\Support\Facades\DB::transaction(function () use ($requestData, $request, $user) {
+                $content = Content::updateOrCreate(['id' => $requestData['id']], $requestData);
+                \App\Services\ContentRights::record($request, (int) $user['id'], $content);
+                return $content;
+            });
             if (isset($data->id)) {
                 // JAILAOI: Keep tbl_music mirror in sync
                 $this->mirrorToMusic($data, $requestData);

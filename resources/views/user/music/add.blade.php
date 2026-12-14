@@ -423,6 +423,8 @@
                             </div>
                         </div>
 
+                    @include('user.music.rights')
+
                         {{-- Upload progress bar --}}
                         <div class="card custom-border-card jlw-saving" id="jl-saving">
                             <div style="font-size:13px;font-weight:600;margin-bottom:4px">
@@ -658,6 +660,7 @@
 
         // ── Save (original logic + XHR upload progress) ─────────
         function save_music(){
+            if (!jlCheckContentRights()) return;
             var Check_Admin = '<?php echo Demo_Mode(); ?>';
             if(Check_Admin == 1){
                 $('#jl-pubnav').hide();

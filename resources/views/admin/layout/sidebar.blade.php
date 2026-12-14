@@ -135,6 +135,9 @@
             </a>
         </li>
         @endif
+        @if(\App\Http\Middleware\RoleMiddleware::canAccess('admin.copyright.index'))
+        <li class="side_line"><a href="{{ route('admin.copyright.index') }}"><i class="fa-solid fa-shield"></i><span>Copyright &amp; Permissions</span></a></li>
+        @endif
         @if(\App\Http\Middleware\RoleMiddleware::canAccess('artist.index'))
         <li class="side_line {{ request()->routeIs('artist*') && !request()->routeIs('artist-requests*') ? 'active' : '' }}">
             <a href="{{ route('artist.index') }}">
