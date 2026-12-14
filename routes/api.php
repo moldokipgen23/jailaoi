@@ -110,3 +110,7 @@ Route::middleware(['apipurchasecode', 'api.identity'])->group(function () {
     Route::post('artist_upload_audio', [\App\Http\Controllers\Api\ArtistUploadController::class, 'audio'])->middleware('throttle:3,1');
     Route::post('artist_upload_publish', [\App\Http\Controllers\Api\ArtistUploadController::class, 'publish'])->middleware('throttle:5,1');
 });
+
+Route::post('artist_agreement_accept', [\App\Http\Controllers\ArtistAgreementController::class, 'apiAccept'])->middleware(['apipurchasecode','api.identity','throttle:5,60']);
+
+Route::get('artist_agreement_terms', [\App\Http\Controllers\ArtistAgreementController::class, 'apiTerms'])->middleware('throttle:60,1');

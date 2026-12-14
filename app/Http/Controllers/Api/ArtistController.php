@@ -214,9 +214,12 @@ class ArtistController extends Controller
     public function apply_artist(Request $request)
     {
         try {
+            $owner=$request->user();abort_unless($owner && (int)$owner->status===1,401);
+            $request->merge(['user_id'=>$owner->id]);
             $validation = Validator::make($request->all(), [
                 'user_id' => 'required|numeric',
                 'artist_name' => 'required|min:2',
+                ...\App\Services\ArtistStreamingAgreement::rules(),
             ]);
             if ($validation->fails()) {
                 return ['status' => 400, 'message' => $validation->errors()->first()];
@@ -241,6 +244,7 @@ class ArtistController extends Controller
                 $artistTypes = $types;
             }
 
+            $agreement=\Illuminate\Support\Facades\DB::transaction(function()use($request,$owner,$artistTypes){
             $req = new ArtistRequest();
             $req->user_id = $request->user_id;
             $req->artist_name = $request->artist_name;
@@ -248,6 +252,10 @@ class ArtistController extends Controller
             $req->artist_types = $artistTypes;
             $req->status = 'pending';
             $req->save();
+
+                return \App\Services\ArtistStreamingAgreement::accept($owner,$request->all());
+            });
+            \App\Services\ArtistAgreementCertificate::email($agreement);
 
             return $this->common->API_Response(200, 'Artist request submitted successfully');
         } catch (Exception $e) {

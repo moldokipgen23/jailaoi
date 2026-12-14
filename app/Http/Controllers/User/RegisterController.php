@@ -24,9 +24,11 @@ class RegisterController extends Controller
     public function store(Request $request)
     {
         try {
+            $request->merge(['agreement_name'=>$request->full_name]);
             $validator = Validator::make($request->all(), [
                 'full_name' => 'required|string|max:100',
                 'artist_name' => 'required|string|max:100',
+                ...\App\Services\ArtistStreamingAgreement::rules(),
                 'email' => 'required|email|unique:tbl_user,email',
                 'mobile_number' => 'nullable|string|max:20',
                 'country_code' => 'nullable|string|max:6',
@@ -44,6 +46,7 @@ class RegisterController extends Controller
                 ]);
             }
 
+            $created = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
             $user = User::create([
                 'full_name' => $request->full_name,
                 'email' => $request->email,
@@ -63,6 +66,11 @@ class RegisterController extends Controller
                 'artist_types' => implode(',', $request->artist_types),
                 'status' => 'pending',
             ]);
+
+                return ['user'=>$user,'agreement'=>\App\Services\ArtistStreamingAgreement::accept($user,$request->all())];
+            });
+            $user = $created['user'];
+            \App\Services\ArtistAgreementCertificate::email($created['agreement']);
 
             // Send verification email
             try {

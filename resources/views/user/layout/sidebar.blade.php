@@ -182,6 +182,7 @@
     <ul class="side-menu">
 
         <li><span class="side-section-label">Overview</span></li>
+        <li class="side_line {{ request()->routeIs('user.agreement.*') ? 'active' : '' }}"><a href="{{ route('user.agreement.index') }}"><i class="fa-solid fa-file-signature menu-icon"></i><span>My Artist Agreement</span></a></li>
         <li class="side_line {{ request()->routeIs('user.dashboard') ? 'active' : '' }}">
             <a href="{{ route('user.dashboard') }}">
                 <i class="fa-solid fa-chart-line menu-icon"></i><span>Dashboard</span>

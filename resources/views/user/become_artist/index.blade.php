@@ -234,7 +234,8 @@
                         </div>
                         <small style="color:#6c757d;font-size:12px;display:block;margin-top:6px;">{{__('label.artist_types_help')}}</small>
                     </div>
-                    <button type="button" class="btn" id="applyBtn" onclick="submitApplication()">{{__('label.submit_application')}}</button>
+                    @include('user.agreement.fields')
+                <button type="button" class="btn" id="applyBtn" onclick="submitApplication()">{{__('label.submit_application')}}</button>
                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 </form>
             </div>
@@ -313,6 +314,7 @@ $(document).keypress(function(e) {
 @elseif ($step === 'form')
 <script>
 function submitApplication() {
+    if (!document.getElementById('applyForm').reportValidity()) return;
     var btn = document.getElementById('applyBtn');
     btn.disabled = true;
     btn.innerText = "Submitting...";

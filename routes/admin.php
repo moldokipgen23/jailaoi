@@ -202,6 +202,7 @@ Route::group(['middleware' => 'installation'], function () {
         Route::post('support-tickets/{id}/reply', [SupportTicketController::class, 'reply'])->name('admin.support-tickets.reply');
         Route::post('support-tickets/{id}/status/{status}', [SupportTicketController::class, 'changeStatus'])->name('admin.support-tickets.status');
 
+        Route::get('copyright/artist-agreements/{id}', [\App\Http\Controllers\ArtistAgreementController::class, 'adminCertificate'])->name('admin.copyright.artist-agreement');
         Route::get('copyright', [\App\Http\Controllers\ContentRightsController::class, 'index'])->name('admin.copyright.index');
         Route::get('copyright/permissions/{id}', [\App\Http\Controllers\ContentRightsController::class, 'evidence'])->name('admin.copyright.evidence');
         Route::post('copyright/{id}', [\App\Http\Controllers\ContentRightsController::class, 'review'])->middleware('checkadmin')->name('admin.copyright.review');

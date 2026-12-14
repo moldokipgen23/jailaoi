@@ -214,6 +214,8 @@
                     <textarea name="bio" rows="4" placeholder="{{__('label.bio_placeholder')}}" required minlength="20"></textarea>
                 </div>
 
+                @include('user.agreement.fields', ['registrationAgreement'=>true])
+
                 <button type="button" class="btn" id="submitBtn" onclick="submitRegister()">{{__('label.submit_application')}}</button>
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
             </form>
@@ -238,6 +240,7 @@
 @section('pagescript')
 <script>
 function submitRegister() {
+    if (!document.getElementById('register_form').reportValidity()) return;
     var btn = document.getElementById('submitBtn');
     btn.disabled = true;
     btn.innerText = "Submitting...";

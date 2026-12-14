@@ -45,6 +45,8 @@ class ArtistUploadController extends Controller
             'youtube_audio_enabled'=>false,
             'rights_terms'=>\App\Services\ContentRights::TERMS,
             'rights_version'=>\App\Services\ContentRights::VERSION,
+            'agreement_accepted'=>(bool)\App\Services\ArtistStreamingAgreement::current($user->id),
+            'agreement_reference'=>\App\Services\ArtistStreamingAgreement::current($user->id)?->reference,
             'max_audio_bytes'=>300*1024*1024,
         ]]);
     }
@@ -52,6 +54,7 @@ class ArtistUploadController extends Controller
     public function audio(Request $request)
     {
         $user = $this->artist($request);
+        \App\Services\ArtistStreamingAgreement::requireFor($user->id);
         $request->validate(['audio'=>'required|file|mimes:mp3,m4a,aac,flac,wav,ogg|max:307200']);
         $probe = new \Symfony\Component\Process\Process(['ffprobe','-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',$request->file('audio')->getRealPath()]);
         $probe->setTimeout(20);
@@ -74,6 +77,7 @@ class ArtistUploadController extends Controller
     public function publish(Request $request)
     {
         $user = $this->artist($request);
+        \App\Services\ArtistStreamingAgreement::requireFor($user->id);
         $data = $request->validate([
             'title'=>'required|string|max:200', 'description'=>'nullable|string|max:10000',
             'lyrics'=>'nullable|string|max:20000',
@@ -83,9 +87,7 @@ class ArtistUploadController extends Controller
             'content_duration'=>'required|regex:/^\d{2}:\d{2}:\d{2}$/',
             'portrait_img'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'youtube_audio_import_id'=>'nullable|uuid',
-            'rights_confirmed'=>'required|accepted',
             'is_download'=>'required|in:0,1',
-            ...\App\Services\ContentRights::rules(),
         ]);
         if (empty($data['youtube_audio_import_id'])) {
             $verified = Cache::get('native-audio-duration:'.$user->id.':'.hash('sha256',$data['music']));

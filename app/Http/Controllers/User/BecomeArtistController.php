@@ -79,6 +79,7 @@ class BecomeArtistController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'artist_name' => 'required|string|max:100',
+                ...\App\Services\ArtistStreamingAgreement::rules(),
                 'bio' => 'required|string|min:20|max:2000',
                 'artist_types' => 'required|array|min:1',
                 'artist_types.*' => 'in:music,podcast',
@@ -106,6 +107,7 @@ class BecomeArtistController extends Controller
                 return response()->json(['status' => 400, 'errors' => 'You already have a pending application.']);
             }
 
+            $agreement = \Illuminate\Support\Facades\DB::transaction(function () use ($request,$user) {
             ArtistRequest::create([
                 'user_id' => $user->id,
                 'artist_name' => $request->artist_name,
@@ -113,6 +115,10 @@ class BecomeArtistController extends Controller
                 'artist_types' => implode(',', $request->artist_types),
                 'status' => 'pending',
             ]);
+
+                return \App\Services\ArtistStreamingAgreement::accept($user,$request->all());
+            });
+            \App\Services\ArtistAgreementCertificate::email($agreement);
 
             return response()->json([
                 'status' => 200,

@@ -56,6 +56,9 @@ Route::group(['middleware' => 'installation'], function () {
 
     Route::group(['middleware' => 'authuser', 'as' => 'user.'], function () {
 
+        Route::get('artist-agreement', [\App\Http\Controllers\ArtistAgreementController::class, 'page'])->name('agreement.index');
+        Route::post('artist-agreement', [\App\Http\Controllers\ArtistAgreementController::class, 'accept'])->middleware('throttle:5,60')->name('agreement.accept');
+        Route::get('artist-agreement/certificate/{id}', [\App\Http\Controllers\ArtistAgreementController::class, 'certificate'])->name('agreement.certificate');
         // Dashboard
         Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
         // Profile

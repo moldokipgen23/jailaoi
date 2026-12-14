@@ -13,7 +13,7 @@ class ContentRightsController extends Controller {
   return back()->with('copyright_received','Your copyright complaint has been received for review.');
  }
  public function index() {
-  return view('admin.copyright.index',['complaints'=>DB::table('copyright_complaints')->latest('id')->paginate(20),
+  return view('admin.copyright.index',['agreements'=>\App\Models\ArtistStreamingAgreement::latest('id')->paginate(20,['*'],'agreements_page'),'complaints'=>DB::table('copyright_complaints')->latest('id')->paginate(20),
    'consents'=>DB::table('content_rights_consents')->latest('id')->paginate(20,['*'],'consents_page')]);
  }
  public function evidence(int $id) {
