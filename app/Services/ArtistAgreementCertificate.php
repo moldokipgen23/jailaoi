@@ -9,10 +9,7 @@ class ArtistAgreementCertificate {
   return Pdf::loadView('user.agreement.certificate',['agreement'=>$agreement,'sample'=>$sample])->setPaper('a4')->setOptions(['isRemoteEnabled'=>false,'defaultFont'=>'DejaVu Sans'])->output();
  }
  public static function email(ArtistStreamingAgreement $agreement):bool {
-  if(!$agreement->email)return false;
-  try {
-   (new \App\Models\Common)->SetSmtpConfig();
-   Mail::to($agreement->email)->send(new \App\Mail\ArtistAgreementAccepted($agreement));return true;
-  }catch(\Throwable $e){Log::warning('Artist agreement email unavailable',['agreement_id'=>$agreement->id]);return false;}
+  try{return app(ArtistAgreementEmailDelivery::class)->deliver($agreement->id);}
+  catch(\Throwable $e){Log::warning('Artist agreement email is pending',['agreement_id'=>$agreement->id]);return false;}
  }
 }

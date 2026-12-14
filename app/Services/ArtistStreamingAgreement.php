@@ -42,7 +42,7 @@ class ArtistStreamingAgreement {
    }
    return Agreement::create(['reference'=>(string)Str::uuid(),'user_id'=>$owner->id,'legal_name'=>trim($data['agreement_name']),
     'artist_name'=>mb_substr(trim((string)($input['artist_name']??$owner->full_name??$data['agreement_name'])),0,150),'email'=>$owner->email,
-    'terms_version'=>self::VERSION,'terms_sha256'=>hash('sha256',self::TERMS),'terms_text'=>self::TERMS,'catalogue_snapshot'=>array_values($snapshot),'accepted_at'=>now()]);
+    'terms_version'=>self::VERSION,'terms_sha256'=>hash('sha256',self::TERMS),'terms_text'=>self::TERMS,'catalogue_snapshot'=>array_values($snapshot),'accepted_at'=>now(),'email_status'=>'pending']);
   });
  }
  public static function requireFor(int $userId):Agreement {

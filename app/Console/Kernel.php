@@ -16,6 +16,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('artist-agreements:deliver --limit=10')->everyMinute()->withoutOverlapping(10)->runInBackground();
         // $schedule->command('inspire')->hourly();
         $schedule->command('app:update-summary')->weeklyOn(1, '00:00')->then(function () {
             Artisan::call('app:create-upload-batch-file');

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 class ContentRightsTest extends TestCase {
  protected function setUp():void {
-  parent::setUp();config(['database.default'=>'sqlite','database.connections.sqlite.database'=>':memory:']);Mail::fake();
+  parent::setUp();config(['mail.from.address'=>'artists@example.test','mail.mailers.smtp'=>['transport'=>'smtp','host'=>'smtp.example.test','port'=>587,'encryption'=>'tls']]);config(['database.default'=>'sqlite','database.connections.sqlite.database'=>':memory:']);Mail::fake();
   Schema::create('tbl_user',function(Blueprint $t){$t->id();$t->string('role');$t->integer('status');$t->string('channel_id')->nullable();$t->string('full_name')->nullable();$t->string('email')->nullable();$t->string('password')->nullable();$t->string('mobile_number')->nullable();$t->string('country_code')->nullable();$t->string('bio')->nullable();$t->integer('type')->nullable();$t->timestamps();});
   Schema::create('tbl_artist',function(Blueprint $t){$t->id();$t->unsignedBigInteger('user_id');$t->integer('status');$t->boolean('is_suspended')->default(false);$t->timestamps();});
   (require database_path('migrations/2019_12_14_000001_create_personal_access_tokens_table.php'))->up();
@@ -23,6 +23,7 @@ class ContentRightsTest extends TestCase {
   DB::table('tbl_general_setting')->insert(['key'=>'app_name','value'=>'JailaOi']);
   (require database_path('migrations/2026_12_14_000001_create_content_rights_records.php'))->up();
   (require database_path('migrations/2026_12_14_000002_create_artist_streaming_agreements.php'))->up();
+  (require database_path('migrations/2026_12_14_000003_track_artist_agreement_email_delivery.php'))->up();
  }
  private function artist():User{return User::create(['role'=>'artist','status'=>1,'channel_id'=>'artist-42','email'=>'qa@example.test','full_name'=>'QA Artist']);}
  private function acceptance():array{return ['agreement_accepted'=>'1','agreement_name'=>'QA Artist','agreement_version'=>Terms::VERSION];}
